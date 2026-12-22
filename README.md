@@ -6,11 +6,16 @@ A BugCesta é uma lista de compras gratuita em português, direto no navegador: 
 
 Meu plano maligno? Você não pagar nada.
 
+## ⬇️ Baixar ou usar online
+
+- **Usar online:** https://eusourobinbug.github.io/bugcesta/
+- **Baixar:** [BugCesta 1.0.0](https://github.com/eusourobinbug/bugcesta/releases/tag/v1.0.0) — baixe `BugCesta-1.0.0-web.zip` em **Assets**.
+
 > Aprendi uma coisa! Vem que eu te mostro. — Bugzinho
 
 ## Como usar
 
-1. Abra a versão web publicada a partir deste repositório.
+1. Abra a [versão web](https://eusourobinbug.github.io/bugcesta/).
 2. Monte sua lista pelo catálogo ou pelos atalhos de essenciais e itens da cesta.
 3. Anote preços, marque o que entrou no carrinho e finalize a compra para comparar os meses.
 4. Para aproveitar uma nota fiscal, escaneie o QR Code da NFC-e, confira os itens na página oficial da SEFAZ e cole o texto da consulta no BugCesta para revisar antes de salvar.
