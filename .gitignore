@@ -1,0 +1,23 @@
+# Segredos e ambiente local
+.env
+.env.*
+!.env.example
+
+# Dependências e caches
+node_modules/
+.cache/
+
+# Dados pessoais gerados pelo aplicativo
+bugcesta-backup*.json
+ofertas-*.json
+!examples/ofertas-exemplo.json
+
+# Sistema operacional e editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Logs e temporários
+*.log
+*.tmp

@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BugCesta — Lista de Compras</title>
+<meta name="description" content="BugCesta: lista de compras gratuita em português, direto no navegador, com 122 produtos por categoria, itens de referência da cesta básica, comparação de preços, ofertas anotadas e leitura do QR Code da NFC-e.">
+<meta name="theme-color" content="#07090f">
+<meta property="og:type" content="website">
+<meta property="og:title" content="BugCesta — Lista de Compras">
+<meta property="og:description" content="Lista de compras gratuita em português: preços, ofertas, comparativo mensal e leitura do QR Code da NFC-e, direto no navegador.">
+<meta property="og:image" content="icons/icon-512.png">
+<meta name="twitter:card" content="summary">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<link rel="icon" href="data:image/svg+xml,__ICON_URI__">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* VOICE: app de bolso, direto, em pt-BR do dia a dia
+   IDEA: o carrinho e a nota fiscal do mercado
+   PICTURE: a própria lista, com o total grande no topo
+   COLOUR and TYPE: Estilo Bug (fundo quase preto, vermelho neon + azul elétrico; Chakra Petch, Inter, JetBrains Mono)
+   LAYOUT: coluna única de 600px, header fixo, navegação inferior */
+:root{
+  --bg:#07090f;--surface:#0e131e;--surface2:#151b29;--line:#222b3e;--fg:#eaf0fa;--muted:#8d97ad;
+  --red:#ff2e45;--red-soft:rgba(255,46,69,.14);--blue:#3aa8ff;--blue-soft:rgba(58,168,255,.14);
+  --ok:#2fd27a;--warn:#ffb020;--bad:#ff5a6a;--on-accent:#05070c;
+  --display:"Chakra Petch",system-ui,sans-serif;--body:"Inter",system-ui,sans-serif;--mono:"JetBrains Mono",Consolas,monospace;
+  color-scheme:dark}
+:root[data-theme=light],:root.sol{
+  --bg:#eef1f7;--surface:#fff;--surface2:#f3f5fa;--line:#cfd6e4;--fg:#0a0e18;--muted:#4a5468;
+  --red:#d3112b;--red-soft:rgba(211,17,43,.10);--blue:#0a5fd8;--blue-soft:rgba(10,95,216,.10);
+  --ok:#0b8a4a;--warn:#a86500;--bad:#c4142c;--on-accent:#fff;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:15px/1.45 var(--body);overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.money{font-family:var(--mono);font-weight:700;color:var(--ok);white-space:nowrap;font-variant-numeric:tabular-nums}
+header.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px)}
+.logo{display:flex;align-items:center;gap:10px;flex:1}
+.logo b{font-family:var(--display);font-size:22px;line-height:1;letter-spacing:.02em}
+.logo b span{color:var(--red)}
+.logo small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.ibtn{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;flex:none;padding:0}
+.ibtn svg{width:20px;height:20px}
+main{max-width:600px;margin:0 auto;padding:14px 16px 110px;display:flex;flex-direction:column;gap:12px}
+.view{display:none;flex-direction:column;gap:12px}.view.on{display:flex}
+h2{font-family:var(--display);font-size:22px;margin:4px 0 0;line-height:1.1}
+h3{font-family:var(--display);font-size:17px;margin:0}
+.label{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:600}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}
+.muted{color:var(--muted)}.small{font-size:13px}
+.hero{position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-50px;bottom:-70px;width:190px;height:190px;border-radius:50%;background:radial-gradient(circle,var(--blue-soft),transparent 70%);pointer-events:none}
+.big{font-family:var(--mono);font-size:clamp(30px,9vw,40px);font-weight:700;letter-spacing:-.02em;line-height:1;margin-top:6px;font-variant-numeric:tabular-nums}
+.big small{font-size:.45em;color:var(--muted)}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:3px}
+.stat .v{font-family:var(--mono);font-size:22px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat small{color:var(--muted);font-size:12px}
+.badges{display:flex;gap:6px;flex-wrap:wrap}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.badge.dot::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.b-ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.b-bad{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}
+.b-blue{color:var(--blue);background:var(--blue-soft)}
+.b-red{color:var(--red);background:var(--red-soft)}
+.b-warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent)}
+.btn{min-height:46px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:var(--fg)}
+.btn svg{width:18px;height:18px}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:var(--on-accent)}
+.btn.red{border-color:var(--red);color:var(--red);background:var(--red-soft)}
+.btn.danger{border-color:var(--bad);color:var(--bad);background:transparent}
+.btn.danger.armed{background:var(--bad);color:var(--on-accent)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:13px;border-radius:10px}
+.btn.full{width:100%}
+.btn:active,.pbtn:active,.ibtn:active{transform:scale(.97)}
+.btn[disabled],.pbtn[disabled]{opacity:.45;pointer-events:none}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btns .btn{flex:1 1 140px}
+.pgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.pbtn{min-height:84px;border-radius:16px;border:1.5px solid var(--line);background:var(--surface);display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:12px 14px;text-align:left;color:var(--blue)}
+.pbtn svg{width:24px;height:24px}
+.pbtn b{font-family:var(--display);font-size:16px;color:var(--fg);line-height:1.15}
+.pbtn small{color:var(--muted);font-size:12px;font-weight:500}
+.pbtn.glow{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-soft),0 0 22px var(--blue-soft)}
+.pbtn.r{color:var(--red);border-color:var(--red)}
+.pbtn.wide{grid-column:1/-1;min-height:62px;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;border:1.5px dashed var(--red);background:linear-gradient(110deg,var(--red-soft),var(--blue-soft));color:var(--red)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.seg button{border:0;background:none;border-radius:9px;min-height:38px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--blue);color:var(--on-accent)}
+.inp,select.inp,textarea.inp{width:100%;min-height:46px;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px}
+textarea.inp{min-height:120px;resize:vertical;font-size:14px}
+.inp:focus{outline:2px solid var(--blue);outline-offset:0;border-color:transparent}
+.field{display:flex;flex-direction:column;gap:5px}
+.search{position:relative}
+.search svg{position:absolute;left:12px;top:13px;width:20px;height:20px;color:var(--muted)}
+.search .inp{padding-left:42px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;color:var(--muted);white-space:nowrap}
+.chip.on{background:var(--blue-soft);border-color:var(--blue);color:var(--blue)}
+.cat{display:flex;flex-direction:column;gap:6px}
+.cat-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
+.it{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;background:var(--surface2);border:1px solid transparent;border-radius:10px;padding:8px 10px}
+.it.done{opacity:.55}.it.done .nm{text-decoration:line-through}
+.it .nm{font-weight:600;font-size:14px;line-height:1.25}
+.it .sub{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:3px;font-size:12px;color:var(--muted)}
+.it .sub .badge{font-size:11px;padding:1px 7px}
+.ck{width:30px;height:30px;border-radius:9px;border:2px solid var(--line);background:var(--surface);display:grid;place-items:center;padding:0;flex:none}
+.ck svg{width:18px;height:18px;opacity:0}
+.ck.on{background:var(--ok);border-color:var(--ok);color:var(--on-accent)}.ck.on svg{opacity:1}
+.ctrl{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.qty{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;background:var(--surface);height:32px}
+.qty button{width:30px;height:30px;border:0;background:none;font-weight:700;font-size:17px;color:var(--blue);padding:0}
+.qty input{width:44px;border:0;background:none;text-align:center;font-family:var(--mono);font-size:14px;font-weight:700;padding:0;height:30px}
+.qty input:focus{outline:none}
+.price{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:10px;background:var(--surface);height:34px;padding:0 8px;width:112px}
+.price span{color:var(--muted);font-size:12px;font-family:var(--mono)}
+.price input{width:100%;border:0;background:none;font-family:var(--mono);font-weight:700;font-size:16px;text-align:right;padding:0;color:var(--ok)}
+.price input:focus{outline:none}.price:focus-within{border-color:var(--blue)}
+.add{width:38px;height:38px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);display:grid;place-items:center;padding:0;color:var(--blue)}
+.add svg{width:20px;height:20px}
+.add.on{background:var(--blue);border-color:var(--blue);color:var(--on-accent)}
+.list{display:flex;flex-direction:column;gap:6px}
+.li{display:flex;align-items:center;gap:10px;background:var(--surface2);border-radius:10px;padding:9px 10px;font-size:14px}
+.li>div{flex:1}
+.li small{display:block;color:var(--muted);font-size:12px}
+.bars{display:flex;align-items:flex-end;gap:8px;height:120px;margin-top:10px;border-bottom:1px dashed var(--line)}
+.bars>div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;gap:4px;align-items:center}
+.bars i{display:block;width:100%;border-radius:6px 6px 2px 2px;background:var(--blue-soft);border:1px solid var(--blue);min-height:2px}
+.bars>div.cur i{background:var(--red-soft);border-color:var(--red)}
+.bars em{font-style:normal;font-size:10px;color:var(--muted);font-family:var(--mono);white-space:nowrap}
+.mlabels{display:flex;gap:8px;margin-top:6px}.mlabels span{flex:1;text-align:center;font-size:10px;color:var(--muted);font-family:var(--mono);text-transform:uppercase}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;padding:6px 4px;border-bottom:1px solid var(--line)}
+td{padding:8px 4px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.r,th.r{text-align:right;white-space:nowrap;font-family:var(--mono)}
+.up{color:var(--bad)}.down{color:var(--ok)}
+.empty{text-align:center;color:var(--muted);padding:22px 10px;font-size:14px}
+.empty b{display:block;font-family:var(--display);color:var(--fg);font-size:17px;margin-bottom:4px}
+.meter{height:10px;border-radius:999px;background:var(--surface2);border:1px solid var(--line);overflow:hidden;margin-top:10px}
+.meter i{display:block;height:100%;background:var(--blue);border-radius:999px}
+.meter.over i{background:var(--bad)}
+.links{display:flex;flex-direction:column;gap:6px}
+.lk{display:flex;align-items:center;gap:10px;background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--fg);text-decoration:none;font-size:14px;font-weight:600}
+.lk small{display:block;color:var(--muted);font-weight:400;font-size:12px}
+.lk>div{flex:1}.lk svg{width:18px;height:18px;color:var(--blue);flex:none}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:10px;border-bottom:1px solid var(--line)}
+.set-row:last-child{border-bottom:0}
+.set-row small{display:block;color:var(--muted);font-size:12px}
+.switch{position:relative;width:52px;height:30px;border-radius:999px;background:var(--line);border:0;flex:none;padding:0}
+.switch::after{content:"";position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:50%;background:var(--fg);transition:left .15s}
+.switch.on{background:var(--blue)}.switch.on::after{left:26px;background:var(--on-accent)}
+.qrbox{border:1.5px dashed var(--red);border-radius:14px;background:linear-gradient(110deg,var(--red-soft),var(--blue-soft));padding:14px}
+video{width:100%;border-radius:12px;background:#000;display:block}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:14px}
+.kv dt{color:var(--muted)}.kv dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+code{font-family:var(--mono);font-size:12px;overflow-wrap:anywhere}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:20;background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav.bottom div{max-width:600px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+nav.bottom a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 2px 10px;color:var(--muted);font-size:11px;font-weight:600;text-decoration:none}
+nav.bottom a svg{width:22px;height:22px}
+nav.bottom a.on{color:var(--red)}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:40;display:none;align-items:flex-end;justify-content:center}
+.sheet-bg.on{display:flex}
+.sheet{background:var(--surface);border:1px solid var(--line);border-bottom:0;border-radius:20px 20px 0 0;width:100%;max-width:600px;max-height:88vh;overflow:auto;padding:16px 16px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+.sheet-h{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%) translateY(20px);background:var(--fg);color:var(--bg);border-radius:12px;padding:10px 16px;font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:60;max-width:90vw;text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.rv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;background:var(--surface2);border-radius:10px;padding:9px 10px}
+.rv .nm{font-weight:600;font-size:13px}
+.rv select{grid-column:1/-1;min-height:36px;font-size:13px;padding:4px 8px;border-radius:9px}
+.spin{width:18px;height:18px;border:2.5px solid var(--blue-soft);border-top-color:var(--blue);border-radius:50%;animation:sp 0.8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.hide{display:none!important}
+/* Canais */
+.brand{margin-top:10px;border-top:1px solid var(--line);padding-block:20px 8px}
+.brand-banner{position:relative;border-radius:16px;overflow:hidden;aspect-ratio:16/9;max-width:100%;background:#05070c;border:1px solid var(--line)}
+.brand-banner img{width:100%;height:100%;object-fit:cover;object-position:72% 50%;display:block}
+.brand-banner .cap{position:absolute;inset:auto 0 0 0;padding:40px 14px 12px;background:linear-gradient(transparent,rgba(3,5,10,.92));color:#f2f5fb}
+.brand-banner .cap b{font-family:var(--display);font-size:20px;display:block;line-height:1.15}
+.brand-banner .cap b em{font-style:normal;color:#ff4558}
+.brand-banner .cap span{font-size:13px;color:#9fb6d6}
+.socials{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
+.soc{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 8px;border:1px solid var(--line);border-radius:12px;background:var(--surface);text-decoration:none;color:var(--fg);font-size:12px;font-weight:600}
+.soc i{font-style:normal;font-family:var(--mono);font-size:9px;font-weight:700;width:20px;height:20px;border-radius:7px;display:grid;place-items:center;flex:none;color:#fff}
+.soc span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.soc-group{margin-top:12px}
+.brand .sig{margin-top:14px;text-align:center;font-size:12px;color:var(--muted)}
+@media (max-width:360px){.socials{grid-template-columns:1fr 1fr}.price{width:96px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.btn:active,.pbtn:active,.ibtn:active{transform:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo">
+    <svg width="36" height="36" viewBox="0 0 64 64" aria-hidden="true">__ICON_INNER__</svg>
+    <div><b>Bug<span>Cesta</span></b><small id="hsub">Lista de compras do mês</small></div>
+  </div>
+  <button class="ibtn" id="btnSol" aria-label="Alternar Modo Sol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</header>
+
+<main>
+<!-- ===== LISTA ===== -->
+<section class="view" id="v-lista">
+  <div class="card hero">
+    <div class="label">Total da lista</div>
+    <div class="big" id="totLista">R$ 0<small>,00</small></div>
+    <div class="muted small" id="totSub" style="margin-top:6px"></div>
+    <div class="meter" id="orcMeter"><i style="width:0"></i></div>
+    <div class="badges" id="heroBadges" style="margin-top:10px"></div>
+  </div>
+  <div class="seg" id="segLista"><button data-m="lista" class="on">Minha lista</button><button data-m="cat">Catálogo</button></div>
+  <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input class="inp" id="q" type="search" placeholder="Buscar produto…" autocomplete="off"></div>
+  <div class="chips" id="chips"></div>
+  <div id="quick" class="pgrid"></div>
+  <div id="itens"></div>
+  <div class="btns" id="listaActs"></div>
+</section>
+
+<!-- ===== COMPRAS / COMPARATIVO ===== -->
+<section class="view" id="v-compras">
+  <h2>Compras e comparativo</h2>
+  <div class="card" style="display:flex;align-items:center;gap:10px">
+    <button class="ibtn" id="mPrev" aria-label="Mês anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <div style="flex:1;text-align:center"><div class="label">Mês</div><b id="mNome" style="font-family:var(--display);font-size:18px"></b></div>
+    <button class="ibtn" id="mNext" aria-label="Próximo mês"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
+  </div>
+  <div class="row2" id="mStats"></div>
+  <div class="card"><div class="label">Gasto por mês</div><div class="bars" id="bars"></div><div class="mlabels" id="mlabels"></div></div>
+  <div class="card"><div class="label">Itens da cesta básica (referência DIEESE) com os seus preços</div><div id="cesta" style="margin-top:8px"></div></div>
+  <div class="card"><div class="label">Preço de cada produto · mês vs mês anterior</div><div id="cmp" style="margin-top:8px"></div></div>
+  <div class="card"><div class="label">Onde está mais barato (seus registros, 90 dias)</div><div id="barato" class="list" style="margin-top:8px"></div></div>
+  <div class="card"><div class="cat-h" style="margin:0"><span class="label">Compras do mês</span><button class="btn sm" id="novaCompra">+ Lançar compra</button></div><div id="hist" class="list" style="margin-top:8px"></div></div>
+</section>
+
+<!-- ===== OFERTAS ===== -->
+<section class="view" id="v-ofertas">
+  <h2>Ofertas</h2>
+  <div class="card">
+    <div class="label">Sua região</div>
+    <div class="row2" style="margin-top:8px">
+      <select class="inp" id="uf" aria-label="Estado"></select>
+      <input class="inp" id="cidade" placeholder="Sua cidade" aria-label="Cidade">
+    </div>
+  </div>
+  <div class="btns">
+    <button class="btn primary" id="btnOferta">Anotar oferta</button>
+    <button class="btn" id="btnPacote">Importar pacote de ofertas</button>
+  </div>
+  <div class="card"><div class="label">Ofertas para a sua lista</div><div id="ofLista" class="list" style="margin-top:8px"></div></div>
+  <div class="card"><div class="label">Procurar ofertas na sua região</div><div class="links" id="regLinks" style="margin-top:8px"></div>
+    <p class="muted small" style="margin:10px 0 0">Os apps do governo usam os preços das notas fiscais emitidas nos últimos dias, perto de você. O BugCesta não puxa preços desses sites sozinho: abra o link, veja a oferta e anote aqui. Confira preço, validade e condições na loja.</p></div>
+  <div class="card"><div class="label">Todas as ofertas anotadas</div><div id="ofTodas" class="list" style="margin-top:8px"></div></div>
+</section>
+
+<!-- ===== NOTA ===== -->
+<section class="view" id="v-nota">
+  <h2>Ler nota fiscal</h2>
+  <div class="qrbox">
+    <h3>QR Code da NFC-e</h3>
+    <p class="muted small" style="margin:4px 0 12px">Tire foto do QR Code no rodapé da nota (cupom). A foto é processada neste aparelho. O app confere a chave, mostra estado, mês e CNPJ da loja, mascara a chave na tela e só oferece abrir links HTTPS de domínios oficiais .gov.br.</p>
+    <div class="btns">
+      <button class="btn primary" id="btnCam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></svg>Escanear QR</button>
+      <button class="btn" id="btnQrFoto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3.5"/></svg>Foto do QR</button>
+    </div>
+    <video id="vid" class="hide" playsinline muted style="margin-top:10px"></video>
+    <input type="file" id="fQr" accept="image/*" capture="environment" class="hide">
+    <div class="field" style="margin-top:10px"><input class="inp" id="qrTxt" placeholder="…ou cole aqui o link / a chave de 44 números"></div>
+  </div>
+  <div class="card hide" id="nfInfo"></div>
+  <div class="card">
+    <h3>Puxar os itens da nota</h3>
+    <div class="btns" style="margin-top:10px">
+      <button class="btn primary" id="btnColar">Colar da SEFAZ</button>
+    </div>
+    <div id="colarBox" class="hide" style="margin-top:10px;display:flex;flex-direction:column;gap:8px">
+      <p class="muted small" style="margin:0">Abra a nota no site da SEFAZ, selecione tudo (Ctrl+A ou "selecionar tudo"), copie e cole aqui:</p>
+      <textarea class="inp" id="colarTxt" placeholder="Cole o texto da página da nota…"></textarea>
+      <div class="btns"><button class="btn primary" id="btnLerTxt">Ler itens</button></div>
+    </div>
+    <p class="muted small" style="margin:10px 0 0">Privacidade: o texto colado é processado neste aparelho e não é guardado bruto. Ele pode conter CPF, nome, endereço ou forma de pagamento; apague trechos pessoais antes de colar ou compartilhar telas. Confira os itens antes de salvar.</p>
+  </div>
+  <div class="card"><div class="label">Como funciona</div>
+    <ol class="small muted" style="margin:8px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:4px">
+      <li>Todo cupom NFC-e tem um QR Code com a chave de acesso (44 números): estado, ano e mês, CNPJ da loja e número da nota.</li>
+      <li>O link do QR abre a consulta pública da SEFAZ do seu estado, com a lista de itens.</li>
+      <li>Os itens entram como uma compra, com data e loja, e cada um é ligado a um produto da lista para comparar os meses.</li>
+      <li>A chave completa e o link oficial só ficam salvos se você marcar essa opção ao conferir a compra. Desconfie de QR Codes que levem a domínios fora de .gov.br.</li>
+    </ol></div>
+</section>
+
+<!-- ===== AJUSTES ===== -->
+<section class="view" id="v-ajustes">
+  <h2>Ajustes</h2>
+  <div class="card">
+    <div class="set-row"><div>Orçamento do mês<small>Avisa quando a lista passar</small></div><div class="price" style="width:130px"><span>R$</span><input id="orc" inputmode="decimal" placeholder="0,00"></div></div>
+    <div class="set-row"><div>Modo Sol<small>Tema claro</small></div><button class="switch" id="swSol" aria-label="Modo Sol" aria-pressed="false"></button></div>
+    <div class="set-row"><div>Tirar da lista ao finalizar<small>Itens comprados saem da lista</small></div><button class="switch" id="swRem" aria-label="Tirar da lista ao finalizar" aria-pressed="false"></button></div>
+    <div class="set-row"><div>Onde fica salvo<small>Neste aparelho, no navegador (localStorage). Sem conta e sem sincronização nesta versão.</small></div><span class="badge dot b-blue">Local</span></div>
+  </div>
+  <div class="card">
+    <div class="label">Backup</div>
+    <div class="btns" style="margin-top:10px">
+      <button class="btn" id="bkSave">Baixar backup</button>
+      <button class="btn" id="bkCopy">Copiar backup</button>
+      <button class="btn" id="bkLoad">Restaurar</button>
+    </div>
+    <p class="muted small" style="margin:10px 0 0">O backup é um JSON sem criptografia e pode conter lista, preços, lojas, datas, cidade/estado, ofertas e, se você tiver optado por guardar, chave/link de notas. Guarde como documento pessoal e não compartilhe sem conferir.</p>
+    <input type="file" id="fBk" accept=".json,application/json,text/plain" class="hide">
+    <div class="btns" style="margin-top:8px"><button class="btn danger" id="btnZerar">Apagar tudo</button></div>
+  </div>
+  <div class="card small muted">
+    <div class="label" style="margin-bottom:6px">Fontes da pesquisa</div>
+    Itens de referência da cesta básica: <a href="https://www.dieese.org.br/analisecestabasica/analiseCestaBasica.html" style="color:var(--blue)">DIEESE</a>. O BugCesta soma preços por unidade dos itens marcados e não aplica as quantidades oficiais da cesta, portanto não calcula o custo oficial. Preços regionais por nota fiscal: Menor Preço Brasil (Receita Estadual RS + PROCERGS) e Preço da Hora Bahia (Sefaz-BA). Formato do QR Code: Manual do DANFE NFC-e. Projeto independente, sem vínculo oficial com esses órgãos.
+  </div>
+  <footer class="brand">
+    <div class="brand-banner">
+      <img src="__ROBIN__" alt="Robin Bug, personagem de capuz com rosto de LED sorrindo, segurando uma lupa diante do computador">
+      <div class="cap"><b>Robin <em>Bug</em> — @eusourobinbug! 🎭🏹</b><span>Criado por Robin Bug</span></div>
+    </div>
+    <div class="label soc-group">Redes</div>
+    <div class="socials" id="socMain"></div>
+    <div class="label soc-group">Código do projeto</div>
+    <div class="socials" id="socForum"></div>
+    <p class="sig">BugCesta · por Robin Bug — @eusourobinbug</p>
+  </footer>
+</section>
+</main>
+
+<nav class="bottom"><div>
+  <a href="#lista" data-v="lista"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.5 11h11L21 7H6.2"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg>Lista</a>
+  <a href="#compras" data-v="compras"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 21h18M6 17V10M11 17V5M16 17v-8M21 17v-4"/></svg>Compras</a>
+  <a href="#ofertas" data-v="ofertas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>Ofertas</a>
+  <a href="#nota" data-v="nota"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v.01M14 21h7v-4"/></svg>Nota</a>
+  <a href="#ajustes" data-v="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Ajustes</a>
+</div></nav>
+
+<div class="sheet-bg" id="sheetBg"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+/* ---------- Catálogo (pesquisa: cesta básica DIEESE + listas por seção de mercado) ---------- */
+const CATS=[["hort","Hortifrúti"],["carn","Carnes e ovos"],["lat","Laticínios e frios"],["pad","Padaria"],["merc","Mercearia"],["beb","Bebidas"],["cong","Congelados"],["limp","Limpeza"],["hig","Higiene"],["bebe","Bebê e pet"],["util","Utilidades"]];
+const CATN=Object.fromEntries(CATS);
+// nome|cat|unidade|flags(b=cesta básica DIEESE, e=essencial)|palavras-chave da nota
+const RAW=`Banana|hort|dz|be|banana
+Tomate|hort|kg|be|tomate
+Batata|hort|kg|be|batata
+Cebola|hort|kg|e|cebola
+Alho|hort|kg|e|alho
+Cenoura|hort|kg|e|cenoura
+Maçã|hort|kg|e|maca
+Laranja|hort|kg||laranja
+Limão|hort|kg||limao
+Mamão|hort|un||mamao
+Melancia|hort|un||melancia
+Abacaxi|hort|un||abacaxi
+Uva|hort|kg||uva
+Alface|hort|un|e|alface
+Couve|hort|maço||couve
+Cheiro-verde|hort|maço||cheiro verde,salsinha,cebolinha
+Abobrinha|hort|kg||abobrinha
+Chuchu|hort|kg||chuchu
+Pimentão|hort|kg||pimentao
+Batata-doce|hort|kg||batata doce
+Mandioca|hort|kg||mandioca,aipim,macaxeira
+Carne bovina de 1ª|carn|kg|be|patinho,alcatra,contra file,coxao mole,coxao duro,maminha,picanha,carne bov
+Carne moída|carn|kg|e|moida,carne moida
+Acém / músculo|carn|kg||acem,musculo,paleta
+Peito de frango|carn|kg|e|peito frango,peito de frango,file peito,file de peito
+Coxa e sobrecoxa|carn|kg||coxa,sobrecoxa,sobre coxa
+Frango inteiro|carn|kg||frango inteiro,frango cong,frango resf
+Carne suína|carn|kg||suino,suina,lombo,pernil,bisteca,costela suina
+Linguiça|carn|kg||linguica
+Salsicha|carn|kg||salsicha
+Bacon|carn|kg||bacon
+Peixe / tilápia|carn|kg||tilapia,peixe,merluza,pescada
+Ovos|carn|dz|e|ovo,ovos
+Leite integral|lat|L|be|leite uht,leite integral,leite desnat,leite semi,leite
+Manteiga|lat|kg|b|manteiga
+Margarina|lat|pote|e|margarina
+Queijo muçarela|lat|kg|e|mussarela,mucarela,muzzarela,queijo
+Presunto|lat|kg|e|presunto,apresuntado
+Iogurte|lat|un||iogurte,iog
+Requeijão|lat|pote||requeijao
+Creme de leite|lat|cx||creme de leite,creme leite,cr leite
+Leite condensado|lat|cx||leite condensado,leite cond,moca
+Pão francês|pad|kg|be|pao frances,pao fr,pao sal,pao frances kg
+Pão de forma|pad|pct|e|pao de forma,pao forma,pao pullman
+Bolo|pad|un||bolo
+Torrada|pad|pct||torrada
+Arroz|merc|kg|be|arroz
+Feijão|merc|kg|be|feijao
+Açúcar|merc|kg|be|acucar
+Café em pó|merc|pct|be|cafe
+Óleo de soja|merc|un|be|oleo
+Farinha de trigo|merc|kg|be|farinha de trigo,farinha trigo,far trigo,far de trigo
+Farinha de mandioca|merc|kg|b|farinha de mandioca,farinha mand,far mand,farinha mandioca
+Sal|merc|kg|e|sal
+Macarrão|merc|pct|e|macarrao,espaguete,espagueti,parafuso,penne
+Molho de tomate|merc|un|e|molho de tomate,molho tom,molho tomate
+Extrato de tomate|merc|un||extrato
+Milho em conserva|merc|lata||milho verde,milho cons,milho
+Ervilha|merc|lata||ervilha
+Sardinha|merc|lata||sardinha
+Atum|merc|lata||atum
+Fubá|merc|kg||fuba,flocao,cuscuz
+Aveia|merc|pct||aveia
+Achocolatado|merc|pct||achocolatado,achoc,nescau,toddy
+Biscoito cream cracker|merc|pct|e|cream cracker,cracker,biscoito agua,bisc agua
+Biscoito recheado|merc|pct||recheado,bisc rech
+Maionese|merc|un||maionese
+Ketchup|merc|un||ketchup,catchup
+Vinagre|merc|un||vinagre
+Azeite|merc|un||azeite
+Tempero pronto|merc|un||tempero,sazon,caldo,colorau
+Fermento|merc|un||fermento
+Gelatina|merc|cx||gelatina
+Pipoca|merc|pct||pipoca
+Água mineral|beb|L||agua mineral,agua min,agua
+Refrigerante|beb|un||refrigerante,refrig,refri,coca cola,guarana
+Suco|beb|un||suco,nectar
+Cerveja|beb|un||cerveja,cerv
+Chá|beb|cx||cha,mate
+Hambúrguer|cong|cx||hamburguer,hamb
+Empanado / nuggets|cong|pct||nuggets,empanado
+Pizza congelada|cong|un||pizza
+Batata congelada|cong|pct||batata pre frita,batata congelada,batata palito
+Lasanha|cong|un||lasanha
+Polpa de fruta|cong|pct||polpa
+Sorvete|cong|pote||sorvete
+Detergente|limp|un|e|detergente,deterg,lava louca,lava loucas
+Sabão em pó|limp|pct|e|sabao em po,sabao po,sabao liq,lava roupa,lava roupas
+Amaciante|limp|un|e|amaciante,amac
+Água sanitária|limp|L|e|agua sanitaria,sanitaria,cloro,candida
+Desinfetante|limp|un|e|desinfetante,desinf,pinho
+Esponja|limp|pct|e|esponja
+Multiuso|limp|un||multiuso,multi uso,veja
+Sabão em barra|limp|pct||sabao barra,sabao em barra
+Saco de lixo|limp|pct|e|saco lixo,saco p lixo,saco de lixo,saco para lixo
+Papel toalha|limp|pct||papel toalha,pap toalha
+Álcool 70%|limp|un||alcool
+Limpa-vidros|limp|un||limpa vidro,limpa vidros
+Palha de aço|limp|pct||palha de aco,palha aco,bombril,bom bril
+Pano de chão|limp|un||pano de chao,pano chao,pano
+Papel higiênico|hig|pct|e|papel hig,papel higienico,pap hig
+Sabonete|hig|un|e|sabonete,sab
+Creme dental|hig|un|e|creme dental,cr dental,pasta de dente,dentifricio
+Escova de dente|hig|un||escova dental,escova de dente,escova
+Shampoo|hig|un|e|shampoo,xampu,sh
+Condicionador|hig|un||condicionador,cond
+Desodorante|hig|un|e|desodorante,desod
+Absorvente|hig|pct||absorvente,absorv
+Fio dental|hig|un||fio dental
+Aparelho de barbear|hig|un||aparelho barb,aparelho de barbear,barbear,gillette
+Algodão|hig|pct||algodao
+Hastes flexíveis|hig|cx||cotonete,hastes
+Fralda|bebe|pct||fralda
+Lenço umedecido|bebe|pct||lenco umed,lencos umed,toalha umed
+Ração|bebe|kg||racao
+Areia de gato|bebe|pct||areia
+Papel alumínio|util|un||aluminio,papel alum
+Filme PVC|util|un||pvc,filme
+Guardanapo|util|pct||guardanapo
+Filtro de café|util|cx||filtro papel,filtro de cafe,filtro
+Pilha|util|un||pilha
+Lâmpada|util|un||lampada`;
+const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+const slug=s=>norm(s).replace(/ /g,"-");
+const CATALOG=RAW.split("\n").map(l=>{const[n,c,u,f,k]=l.split("|");return{id:slug(n),n,c,u,b:f.includes("b"),e:f.includes("e"),k:(k||norm(n)).split(",").map(x=>x.trim()).filter(Boolean)}});
+const CBYID=Object.fromEntries(CATALOG.map(p=>[p.id,p]));
+const UFS=[["AC","Acre"],["AL","Alagoas"],["AP","Amapá"],["AM","Amazonas"],["BA","Bahia"],["CE","Ceará"],["DF","Distrito Federal"],["ES","Espírito Santo"],["GO","Goiás"],["MA","Maranhão"],["MT","Mato Grosso"],["MS","Mato Grosso do Sul"],["MG","Minas Gerais"],["PA","Pará"],["PB","Paraíba"],["PR","Paraná"],["PE","Pernambuco"],["PI","Piauí"],["RJ","Rio de Janeiro"],["RN","Rio Grande do Norte"],["RS","Rio Grande do Sul"],["RO","Rondônia"],["RR","Roraima"],["SC","Santa Catarina"],["SP","São Paulo"],["SE","Sergipe"],["TO","Tocantins"]];
+const UFN=Object.fromEntries(UFS);
+const CUF={11:"RO",12:"AC",13:"AM",14:"RR",15:"PA",16:"AP",17:"TO",21:"MA",22:"PI",23:"CE",24:"RN",25:"PB",26:"PE",27:"AL",28:"SE",29:"BA",31:"MG",32:"ES",33:"RJ",35:"SP",41:"PR",42:"SC",43:"RS",50:"MS",51:"MT",52:"GO",53:"DF"};
+// Estados atendidos pelo app Menor Preço Brasil (Receita Estadual RS / PROCERGS, Convênio Confaz 3/19)
+const MPB=["AC","AL","DF","ES","PA","PE","PI","RJ","RN","RS","RO","RR","SE","TO","SC"];
+
+/* ---------- Utilidades ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const hoje=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
+const ymOf=d=>String(d).slice(0,7);
+const ymAdd=(ym,k)=>{let[y,m]=ym.split("-").map(Number);m+=k;while(m<1){m+=12;y--}while(m>12){m-=12;y++}return y+"-"+pad(m)};
+const MESES=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+const MESESF=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+const ymNome=ym=>{const[y,m]=ym.split("-");return MESESF[+m-1]+" de "+y};
+const ymCurto=ym=>MESES[+ym.split("-")[1]-1];
+const dBR=d=>{const[y,m,dd]=String(d).split("-");return dd+"/"+m+"/"+y};
+const BRL=new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"});
+const brl=v=>BRL.format(+v||0);
+const numBR=v=>(+v||0).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
+const qBR=v=>(+v||0).toLocaleString("pt-BR",{maximumFractionDigits:3});
+const pnum=s=>{if(typeof s==="number")return s;s=String(s||"").replace(/[^\d,.-]/g,"");if(!s)return 0;if(s.includes(","))s=s.replace(/\./g,"").replace(",",".");return parseFloat(s)||0};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const validISODate=d=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(String(d||"")))return false;const[y,m,dd]=String(d).split("-").map(Number);const x=new Date(Date.UTC(y,m-1,dd));return x.getUTCFullYear()===y&&x.getUTCMonth()===m-1&&x.getUTCDate()===dd};
+const maskChave=ch=>{ch=String(ch||"");return ch.length>8?"•••• •••• •••• "+ch.slice(-8,-4)+" "+ch.slice(-4):"••••"};
+const safeSefazUrl=u=>{try{const x=new URL(String(u||""));return x.protocol==="https:"&&!x.username&&!x.password&&(x.hostname==="gov.br"||x.hostname.endsWith(".gov.br"))?x.href:""}catch(e){return""}};
+function validCNPJ(c){if(!/^\d{14}$/.test(c)||/^(\d)\1{13}$/.test(c))return false;const dv=(base,weights)=>{const sum=base.split("").reduce((a,d,i)=>a+ +d*weights[i],0);const r=sum%11;return r<2?0:11-r};return dv(c.slice(0,12),[5,4,3,2,9,8,7,6,5,4,3,2])===+c[12]&&dv(c.slice(0,13),[6,5,4,3,2,9,8,7,6,5,4,3,2])===+c[13]}
+function validChave(ch){ch=String(ch||"");if(!/^\d{44}$/.test(ch)||!CUF[+ch.slice(0,2)])return false;const ano=2000+ +ch.slice(2,4),mes=+ch.slice(4,6);if(ano<2000||ano>new Date().getFullYear()+1||mes<1||mes>12)return false;if(!["55","65"].includes(ch.slice(20,22))||+ch.slice(25,34)<=0||!validCNPJ(ch.slice(6,20)))return false;let sum=0,weight=2;for(let i=42;i>=0;i--){sum+=+ch[i]*weight;weight=weight===9?2:weight+1}const dv=11-(sum%11);return(dv>=10?0:dv)===+ch[43]}
+const pct=(a,b)=>b>0?((a-b)/b)*100:null;
+const pctTxt=p=>p==null?"":(p>0?"+":"")+p.toFixed(1).replace(".",",")+"%";
+let toastT;
+const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("on"),2600)};
+const ICK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>';
+const IPLUS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+const IEXT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
+const IX='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+/* ---------- Estado ---------- */
+const LS="bugcesta.v1";
+const defItens=()=>CATALOG.map(p=>({id:p.id,n:p.n,c:p.c,u:p.u,on:false,q:1,p:0,ok:false}));
+let S={v:1,itens:defItens(),compras:[],ofertas:[],prefs:{uf:"",cid:"",orc:0,sol:false,rem:true}};
+try{const j=JSON.parse(localStorage.getItem(LS)||"null");if(j&&j.itens)S=merge(j)}catch(e){}
+function merge(j){
+  const prefsIn=j.prefs&&typeof j.prefs==="object"?j.prefs:{};
+  const o={v:1,itens:Array.isArray(j.itens)?j.itens:[],compras:(Array.isArray(j.compras)?j.compras:[]).map(c=>c&&typeof c==="object"?{...c,ch:validChave(c.ch)?c.ch:"",url:safeSefazUrl(c.url)}:c),ofertas:Array.isArray(j.ofertas)?j.ofertas:[],prefs:{uf:UFN[prefsIn.uf]?prefsIn.uf:"",cid:String(prefsIn.cid||"").slice(0,80),orc:Number.isFinite(+prefsIn.orc)?Math.max(0,+prefsIn.orc):0,sol:!!prefsIn.sol,rem:prefsIn.rem!==false}};
+  const have=new Set(o.itens.map(i=>i.id));
+  for(const p of CATALOG)if(!have.has(p.id))o.itens.push({id:p.id,n:p.n,c:p.c,u:p.u,on:false,q:1,p:0,ok:false});
+  return o;
+}
+const IT=id=>S.itens.find(i=>i.id===id);
+
+/* ---------- Persistência: somente neste aparelho (localStorage) ---------- */
+function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
+function putCompra(){save()}
+function delCompra(){save()}
+
+/* ---------- Cálculos de preço ---------- */
+function priceRows(){ // [{key,p,n,ym,d,v,l}]
+  const out=[];for(const c of S.compras)for(const it of c.it||[]){const v=+it.v;if(!(v>0))continue;out.push({key:it.p||("n:"+norm(it.n)),p:it.p||null,n:it.p&&IT(it.p)?IT(it.p).n:it.n,ym:ymOf(c.d),d:c.d,v,l:c.l||"—"})}return out;
+}
+function avgBy(rows){const m={};for(const r of rows){(m[r.key]||(m[r.key]={n:r.n,s:0,k:0,p:r.p})).s+=r.v;m[r.key].k++}for(const k in m)m[k].a=m[k].s/m[k].k;return m}
+function lastPrice(pid){let best=null;for(const c of S.compras)for(const it of c.it||[])if(it.p===pid&&+it.v>0&&(!best||c.d>best.d))best={d:c.d,v:+it.v,l:c.l};return best}
+function monthAvg(pid,ym){let s=0,k=0;for(const c of S.compras)if(ymOf(c.d)===ym)for(const it of c.it||[])if(it.p===pid&&+it.v>0){s+=+it.v;k++}return k?s/k:null}
+const ofertaAtiva=o=>!o.ate||o.ate>=hoje();
+const pidByName=s=>{if(!s)return"";const i=S.itens.find(x=>norm(x.n)===norm(s));return i?i.id:""};
+function bestOffer(pid){let b=null;for(const o of S.ofertas)if(o.p===pid&&ofertaAtiva(o)&&(!b||+o.v<+b.v))b=o;return b}
+// liga o nome do produto da nota a um item da lista
+const KW=[];for(const p of CATALOG)for(const k of p.k)KW.push([k,p.id]);KW.sort((a,b)=>b[0].length-a[0].length);
+function matchProd(name){
+  const s=" "+norm(name)+" ";
+  for(const it of S.itens)if(!CBYID[it.id]&&s.includes(" "+norm(it.n)+" "))return it.id;
+  for(const[k,id]of KW){const i=s.indexOf(" "+k);if(i<0)continue;if(k.length<=4&&s[i+1+k.length]!==" ")continue;return id}
+  return "";
+}
+
+/* ---------- LISTA ---------- */
+let modo="lista",catF="",qF="";
+function renderLista(){
+  const on=S.itens.filter(i=>i.on);
+  const tot=on.reduce((a,i)=>a+(+i.q||0)*(+i.p||0),0);
+  const cart=on.filter(i=>i.ok).reduce((a,i)=>a+(+i.q||0)*(+i.p||0),0);
+  const semPreco=on.filter(i=>!(+i.p>0)).length;
+  const[r,c]=numBR(tot).split(",");
+  $("#totLista").innerHTML="R$ "+esc(r)+"<small>,"+esc(c)+"</small>";
+  $("#totSub").textContent=on.length?`${on.length} itens · ${on.filter(i=>i.ok).length} no carrinho (${brl(cart)})`:"Lista vazia: comece pelo catálogo ou pelos atalhos abaixo";
+  const orc=+S.prefs.orc||0,m=$("#orcMeter");
+  m.classList.toggle("hide",!orc);m.classList.toggle("over",tot>orc);
+  m.firstElementChild.style.width=Math.min(100,orc?tot/orc*100:0)+"%";
+  const ofs=on.filter(i=>bestOffer(i.id)).length;
+  $("#heroBadges").innerHTML=[orc?`<span class="badge dot ${tot>orc?"b-bad":"b-ok"}">${tot>orc?"Passou "+esc(brl(tot-orc)):"Sobra "+esc(brl(orc-tot))} do orçamento</span>`:"",
+    semPreco?`<span class="badge b-warn">${semPreco} sem preço</span>`:"",ofs?`<span class="badge b-red">${ofs} em oferta</span>`:""].join("");
+  document.querySelectorAll("#segLista button").forEach(b=>b.classList.toggle("on",b.dataset.m===modo));
+  // chips
+  const base=modo==="lista"?on:S.itens;
+  const cats=CATS.filter(([k])=>base.some(i=>i.c===k));
+  if(catF&&!cats.some(([k])=>k===catF))catF="";
+  $("#chips").innerHTML=`<button class="chip ${catF?"":"on"}" data-c="">Tudo</button>`+cats.map(([k,n])=>`<button class="chip ${catF===k?"on":""}" data-c="${k}">${esc(n)}</button>`).join("");
+  // atalhos
+  const ess=CATALOG.filter(p=>p.e).length;
+  $("#quick").innerHTML=(modo==="lista"&&!on.length)||modo==="cat"?`
+    <button class="pbtn glow" data-qa="cesta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11h14l-1.5 9h-11z"/><path d="M9 11l3-6 3 6"/></svg><b>Itens da cesta<br><small>Referência DIEESE</small></b></button>
+    <button class="pbtn" data-qa="ess"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg><b>Essenciais do mês<br><small>${ess} itens de casa</small></b></button>`:"";
+  // itens
+  let list=base.filter(i=>(!catF||i.c===catF)&&(!qF||norm(i.n).includes(norm(qF))));
+  let html="";
+  if(!list.length){
+    html=modo==="lista"?(on.length?`<div class="empty"><b>Nada aqui</b>Nenhum item da lista com esse filtro.</div>`:`<div class="empty"><b>Sua lista está vazia</b>Toque num atalho acima ou abra o Catálogo e marque o que falta em casa.</div>`)
+      :`<div class="empty"><b>Não achei "${esc(qF)}"</b><button class="btn primary sm" data-new="${esc(qF)}" style="margin-top:10px">+ Criar "${esc(qF)}"</button></div>`;
+  }else for(const[k,n]of CATS){
+    const g=list.filter(i=>i.c===k);if(!g.length)continue;
+    const gt=g.reduce((a,i)=>a+(i.on?(+i.q||0)*(+i.p||0):0),0);
+    html+=`<div class="cat"><div class="cat-h"><span class="label">${esc(n)}</span>${modo==="lista"&&gt?`<span class="money small">${esc(brl(gt))}</span>`:`<span class="muted small num">${g.length}</span>`}</div>`;
+    for(const i of g)html+=modo==="lista"?rowLista(i):rowCat(i);
+    html+="</div>";
+  }
+  $("#itens").innerHTML=html;
+  $("#listaActs").innerHTML=modo==="lista"?(on.length?`<button class="btn primary" id="btnFim">${ICK}Finalizar compra</button><button class="btn" id="btnCopiar">Copiar lista</button><button class="btn" id="btnNovo">+ Produto</button>`:`<button class="btn" id="btnNovo">+ Produto</button>`)
+    :`<button class="btn" id="btnNovo">+ Produto novo</button>`;
+}
+function rowLista(i){
+  const lp=lastPrice(i.id),ym=ymOf(hoje()),a=monthAvg(i.id,ym),b=monthAvg(i.id,ymAdd(ym,-1)),pv=pct(a,b),of=bestOffer(i.id),cp=CBYID[i.id];
+  const sub=[`<span class="num">${esc(qBR(i.q))} ${esc(i.u)}</span>`];
+  if(+i.p>0&&+i.q!==1)sub.push(`<span class="money">${esc(brl(i.p*i.q))}</span>`);
+  if(lp)sub.push(`<span>últ. ${esc(brl(lp.v))} · ${esc(lp.l)}</span>`);
+  if(pv!=null&&Math.abs(pv)>=.5)sub.push(`<span class="badge ${pv>0?"b-bad":"b-ok"}">${pv>0?"▲":"▼"} ${esc(pctTxt(pv))} mês</span>`);
+  if(of)sub.push(`<span class="badge b-red">Oferta ${esc(brl(of.v))} ${esc(of.l)}</span>`);
+  if(cp&&cp.b)sub.push(`<span class="badge b-blue">Cesta</span>`);
+  return `<div class="it ${i.ok?"done":""}" data-id="${esc(i.id)}">
+    <button class="ck ${i.ok?"on":""}" data-a="ok" aria-label="No carrinho: ${esc(i.n)}">${ICK}</button>
+    <div><div class="nm">${esc(i.n)}</div><div class="sub">${sub.join("")}</div></div>
+    <div class="ctrl"><div class="price"><span>R$</span><input data-a="p" inputmode="decimal" value="${+i.p>0?numBR(i.p):""}" placeholder="${lp?numBR(lp.v):"0,00"}" aria-label="Preço de ${esc(i.n)}"></div>
+    <div class="qty"><button data-a="m" aria-label="Menos">−</button><input data-a="q" inputmode="decimal" value="${esc(qBR(i.q))}" aria-label="Quantidade de ${esc(i.n)}"><button data-a="pl" aria-label="Mais">+</button></div></div></div>`;
+}
+function rowCat(i){
+  const lp=lastPrice(i.id),cp=CBYID[i.id],of=bestOffer(i.id);
+  return `<div class="it" data-id="${esc(i.id)}"><span></span>
+    <div><div class="nm">${esc(i.n)}</div><div class="sub"><span>${esc(i.u)}</span>${lp?`<span>últ. ${esc(brl(lp.v))}</span>`:""}${cp&&cp.b?'<span class="badge b-blue">Cesta</span>':""}${of?`<span class="badge b-red">Oferta ${esc(brl(of.v))}</span>`:""}${!cp?`<button class="btn sm danger" data-a="del" style="min-height:26px;padding:0 8px">Excluir</button>`:""}</div></div>
+    <button class="add ${i.on?"on":""}" data-a="tg" aria-label="${i.on?"Tirar da lista":"Pôr na lista"}: ${esc(i.n)}">${i.on?ICK:IPLUS}</button></div>`;
+}
+$("#v-lista").addEventListener("click",e=>{
+  const t=e.target.closest("[data-a],[data-c],[data-m],[data-qa],[data-new],#btnFim,#btnCopiar,#btnNovo");if(!t)return;
+  if(t.dataset.m){modo=t.dataset.m;catF="";renderLista();return}
+  if(t.dataset.c!==undefined&&t.classList.contains("chip")){catF=t.dataset.c;renderLista();return}
+  if(t.dataset.qa){const f=t.dataset.qa==="cesta"?(p=>p.b):(p=>p.e);let n=0;for(const p of CATALOG)if(f(p)){const i=IT(p.id);if(!i.on){i.on=true;i.ok=false;const lp=lastPrice(i.id);if(lp&&!(+i.p>0))i.p=lp.v;n++}}save("lista");modo="lista";renderLista();toast(n?n+" itens na lista":"Já estavam na lista");return}
+  if(t.dataset.new!==undefined){novoProduto(t.dataset.new);return}
+  if(t.id==="btnFim"){finalizar();return}
+  if(t.id==="btnCopiar"){copiarLista();return}
+  if(t.id==="btnNovo"){novoProduto(qF);return}
+  const row=t.closest(".it");if(!row)return;const i=IT(row.dataset.id);if(!i)return;
+  const a=t.dataset.a;
+  if(a==="ok"){i.ok=!i.ok}
+  else if(a==="m"){i.q=Math.max(0,Math.round(((+i.q||0)-(i.u==="kg"?.5:1))*1000)/1000);if(i.q===0){i.on=false;i.q=1;toast(i.n+" saiu da lista")}}
+  else if(a==="pl"){i.q=Math.round(((+i.q||0)+(i.u==="kg"?.5:1))*1000)/1000}
+  else if(a==="tg"){i.on=!i.on;i.ok=false;if(i.on){const lp=lastPrice(i.id);if(lp&&!(+i.p>0))i.p=lp.v}}
+  else if(a==="del"){S.itens=S.itens.filter(x=>x!==i)}
+  else return;
+  save("lista");renderLista();
+});
+$("#v-lista").addEventListener("change",e=>{
+  const t=e.target,row=t.closest(".it");if(!row)return;const i=IT(row.dataset.id);if(!i)return;
+  if(t.dataset.a==="p"){i.p=pnum(t.value)}else if(t.dataset.a==="q"){const q=pnum(t.value);i.q=q>0?q:1}else return;
+  save("lista");renderLista();
+});
+$("#v-lista").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches("input[data-a]"))e.target.blur()});
+$("#q").addEventListener("input",e=>{qF=e.target.value;renderLista()});
+
+function copiarLista(){
+  const on=S.itens.filter(i=>i.on);let t="🛒 Lista de compras — BugCesta\n";
+  for(const[k,n]of CATS){const g=on.filter(i=>i.c===k);if(!g.length)continue;t+="\n"+n.toUpperCase()+"\n";for(const i of g)t+=`${i.ok?"☑":"☐"} ${i.n} — ${qBR(i.q)} ${i.u}${+i.p>0?" · "+brl(i.p*i.q):""}\n`}
+  const tot=on.reduce((a,i)=>a+(+i.q||0)*(+i.p||0),0);t+="\nTotal estimado: "+brl(tot);
+  copiar(t,"Lista copiada: cole no WhatsApp");
+}
+async function copiar(t,ok){try{await navigator.clipboard.writeText(t);toast(ok)}catch(e){abrirSheet(`<div class="sheet-h"><h3>Copie o texto</h3>${btnFechar()}</div><textarea class="inp" style="min-height:260px" readonly>${esc(t)}</textarea>`)}}
+
+/* ---------- Sheets (janelas) ---------- */
+const btnFechar=()=>`<button class="ibtn" data-close aria-label="Fechar">${IX}</button>`;
+function abrirSheet(h){$("#sheet").innerHTML=h;$("#sheetBg").classList.add("on");const f=$("#sheet").querySelector("[data-close]");if(f)setTimeout(()=>f.focus(),0)}
+function fecharSheet(){$("#sheetBg").classList.remove("on");$("#sheet").innerHTML=""}
+$("#sheetBg").addEventListener("click",e=>{if(e.target.id==="sheetBg"||e.target.closest("[data-close]"))fecharSheet()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#sheetBg").classList.contains("on"))fecharSheet()});
+const catOpts=sel=>CATS.map(([k,n])=>`<option value="${k}" ${k===sel?"selected":""}>${esc(n)}</option>`).join("");
+function novoProduto(nome){
+  abrirSheet(`<div class="sheet-h"><h3>Produto novo</h3>${btnFechar()}</div>
+   <div class="field"><span class="label">Nome</span><input class="inp" id="npN" value="${esc(nome||"")}" placeholder="Ex.: Granola"></div>
+   <div class="row2"><div class="field"><span class="label">Seção</span><select class="inp" id="npC">${catOpts("merc")}</select></div>
+   <div class="field"><span class="label">Unidade</span><select class="inp" id="npU">${["un","kg","g","L","pct","cx","lata","dz","pote","maço"].map(u=>`<option>${u}</option>`).join("")}</select></div></div>
+   <button class="btn primary full" id="npOk">Pôr na lista</button>`);
+  $("#npOk").onclick=()=>{const n=$("#npN").value.trim();if(!n){$("#npN").focus();return}
+    let id="u-"+slug(n);if(IT(id)){const i=IT(id);i.on=true}else S.itens.push({id,n,c:$("#npC").value,u:$("#npU").value,on:true,q:1,p:0,ok:false});
+    save("lista");fecharSheet();qF="";$("#q").value="";modo="lista";renderLista();toast(n+" na lista")};
+}
+
+/* ---------- Revisão de compra (lista e nota) ---------- */
+const prodOpts=sel=>`<option value="">— produto avulso —</option>`+CATS.map(([k,n])=>`<optgroup label="${esc(n)}">`+S.itens.filter(i=>i.c===k).map(i=>`<option value="${esc(i.id)}" ${i.id===sel?"selected":""}>${esc(i.n)}</option>`).join("")+"</optgroup>").join("");
+function revisar(c,titulo){
+  // c: {d,l,it:[{n,q,u,v,p}],o,ch,url}
+  const tot=()=>c.it.reduce((a,x)=>a+(+x.q||0)*(+x.v||0),0);
+  abrirSheet(`<div class="sheet-h"><h3>${esc(titulo)}</h3>${btnFechar()}</div>
+    <div class="row2"><div class="field"><span class="label">Data</span><input class="inp" type="date" id="rvD" value="${esc(c.d||hoje())}"></div>
+    <div class="field"><span class="label">Mercado</span><input class="inp" id="rvL" value="${esc(c.l||"")}" placeholder="Nome da loja"></div></div>
+    <div class="cat-h"><span class="label">${c.it.length} itens · ligue cada um a um produto</span><b class="money" id="rvT">${esc(brl(tot()))}</b></div>
+    <div class="list" id="rvList">${c.it.map((x,k)=>`<div class="rv" data-k="${k}"><div><div class="nm">${esc(x.n)}</div><div class="small muted num">${esc(qBR(x.q))} ${esc(x.u||"")} × ${esc(brl(x.v))}</div></div><b class="money small">${esc(brl((+x.q||0)*(+x.v||0)))}</b><select class="inp">${prodOpts(x.p)}</select></div>`).join("")}</div>
+    ${c.ch||c.url?`<label class="small muted" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="rvKeepNf" style="margin-top:3px"><span>Guardar chave e link oficial da nota neste aparelho <small>(opcional; sem isso, o app pode não reconhecer a mesma nota depois)</small></span></label>`:""}
+    <button class="btn primary full" id="rvOk">${ICK}Salvar compra</button>`);
+  $("#rvList").addEventListener("change",e=>{const r=e.target.closest(".rv");if(r)c.it[+r.dataset.k].p=e.target.value});
+  $("#rvOk").onclick=()=>{
+    const keepNf=!!$("#rvKeepNf")?.checked;const comp={id:uid(),d:$("#rvD").value||hoje(),l:$("#rvL").value.trim()||"Mercado",o:c.o||"manual",ch:keepNf&&validChave(c.ch)?c.ch:"",url:keepNf?safeSefazUrl(c.url):"",it:c.it.map(x=>({n:x.n,q:+x.q||1,u:x.u||"",v:+x.v||0,p:x.p||""}))};
+    comp.t=comp.it.reduce((a,x)=>a+x.q*x.v,0);
+    S.compras.push(comp);
+    // atualiza o preço atual dos itens da lista com o que foi pago
+    for(const x of comp.it)if(x.p&&IT(x.p)&&x.v>0)IT(x.p).p=x.v;
+    if(c.o==="manual"){for(const i of S.itens)if(i.on&&i.ok){i.ok=false;if(S.prefs.rem)i.on=false}}
+    putCompra(comp);save("lista");fecharSheet();viewMes=ymOf(comp.d);renderAll();toast("Compra salva: "+brl(comp.t));
+  };
+}
+function finalizar(){
+  const sel=S.itens.filter(i=>i.on&&i.ok);
+  if(!sel.length){toast("Marque no carrinho (✓) o que você pegou");return}
+  if(sel.some(i=>!(+i.p>0))){toast(sel.filter(i=>!(+i.p>0)).length+" itens no carrinho sem preço");}
+  revisar({d:hoje(),l:"",o:"manual",it:sel.map(i=>({n:i.n,q:i.q,u:i.u,v:+i.p||0,p:i.id}))},"Finalizar compra");
+}
+
+/* ---------- COMPRAS / COMPARATIVO ---------- */
+let viewMes=ymOf(hoje());
+function renderCompras(){
+  const ym=viewMes,prev=ymAdd(ym,-1);
+  $("#mNome").textContent=ymNome(ym);
+  const doMes=S.compras.filter(c=>ymOf(c.d)===ym).sort((a,b)=>b.d.localeCompare(a.d));
+  const tot=m=>S.compras.filter(c=>ymOf(c.d)===m).reduce((a,c)=>a+(+c.t||0),0);
+  const t=tot(ym),tp=tot(prev),pv=pct(t,tp);
+  const rows=priceRows(),A=avgBy(rows.filter(r=>r.ym===ym)),B=avgBy(rows.filter(r=>r.ym===prev));
+  const comuns=Object.keys(A).filter(k=>B[k]);
+  const subiu=comuns.filter(k=>A[k].a>B[k].a*1.005).length,caiu=comuns.filter(k=>A[k].a<B[k].a*.995).length;
+  $("#mStats").innerHTML=`<div class="stat" style="border-color:var(--blue)"><span class="label">Gasto no mês</span><span class="v money">${esc(brl(t))}</span><small>${doMes.length} compra${doMes.length===1?"":"s"}</small></div>
+   <div class="stat" style="border-color:${pv==null?"var(--line)":pv>0?"var(--bad)":"var(--ok)"}"><span class="label">vs ${esc(ymCurto(prev))}</span><span class="v ${pv==null?"":pv>0?"up":"down"}">${pv==null?"—":esc(pctTxt(pv))}</span><small>${esc(ymCurto(prev))}: ${esc(brl(tp))}</small></div>
+   <div class="stat"><span class="label">Ficaram mais caros</span><span class="v up">${subiu}</span><small>de ${comuns.length} comparáveis</small></div>
+   <div class="stat"><span class="label">Ficaram mais baratos</span><span class="v down">${caiu}</span><small>de ${comuns.length} comparáveis</small></div>`;
+  // barras 6 meses
+  const ms=[];for(let k=5;k>=0;k--)ms.push(ymAdd(ym,-k));
+  const vs=ms.map(tot),mx=Math.max(...vs,1);
+  $("#bars").innerHTML=ms.map((m,k)=>`<div class="${m===ym?"cur":""}"><em>${vs[k]?esc(Math.round(vs[k]).toLocaleString("pt-BR")):""}</em><i style="height:${vs[k]/mx*82}%"></i></div>`).join("");
+  $("#mlabels").innerHTML=ms.map(m=>`<span>${esc(ymCurto(m))}</span>`).join("");
+  // cesta básica
+  const cb=CATALOG.filter(p=>p.b);
+  const ca=cb.map(p=>A[p.id]?.a),cbp=cb.map(p=>B[p.id]?.a);
+  const both=cb.filter((p,k)=>ca[k]&&cbp[k]);
+  const sa=cb.reduce((s,p,k)=>s+(ca[k]&&cbp[k]?ca[k]:0),0),sb=cb.reduce((s,p,k)=>s+(ca[k]&&cbp[k]?cbp[k]:0),0);
+  $("#cesta").innerHTML=`<div class="badges">${cb.map((p,k)=>`<span class="badge ${ca[k]?"b-ok":"b-blue"}" style="font-weight:600">${esc(p.n)}${ca[k]?" "+esc(brl(ca[k])):""}</span>`).join("")}</div>
+   <p class="small muted" style="margin:10px 0 0">${both.length?`Nos ${both.length} itens de referência que você comprou nos dois meses, a soma dos preços por unidade foi de <b class="money">${esc(brl(sb))}</b> para <b class="money">${esc(brl(sa))}</b> (<b class="${sa>sb?"up":"down"}">${esc(pctTxt(pct(sa,sb)))}</b>). Não é o custo oficial da cesta: as quantidades oficiais não são aplicadas.`:"Quando você comprar itens de referência em dois meses seguidos, aparece aqui a variação da soma dos preços por unidade. Não é o custo oficial da cesta básica."}</p>`;
+  // tabela de produtos
+  const ks=Object.keys(A).sort((a,b)=>{const pa=B[a]?pct(A[a].a,B[a].a):-999,pb=B[b]?pct(A[b].a,B[b].a):-999;return pb-pa});
+  $("#cmp").innerHTML=ks.length?`<div style="overflow-x:auto"><table><thead><tr><th>Produto</th><th class="r">${esc(ymCurto(prev))}</th><th class="r">${esc(ymCurto(ym))}</th><th class="r">Var.</th></tr></thead><tbody>${ks.map(k=>{const p=B[k]?pct(A[k].a,B[k].a):null;return`<tr><td>${esc(A[k].n)}</td><td class="r muted">${B[k]?esc(numBR(B[k].a)):"—"}</td><td class="r">${esc(numBR(A[k].a))}</td><td class="r ${p==null?"muted":p>0.5?"up":p<-0.5?"down":"muted"}">${p==null?"novo":esc(pctTxt(p))}</td></tr>`}).join("")}</tbody></table></div>`
+    :`<div class="empty"><b>Sem preços neste mês</b>Finalize uma compra na Lista ou leia uma nota fiscal.</div>`;
+  // mais barato
+  const lim=(()=>{const d=new Date();d.setDate(d.getDate()-90);return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())})();
+  const rec=rows.filter(r=>r.d>=lim&&r.p),best={},lojas={};
+  for(const r of rec){if(!best[r.p]||r.v<best[r.p].v)best[r.p]=r;(lojas[r.p]||(lojas[r.p]=new Set)).add(r.l)}
+  const bk=Object.keys(best).filter(k=>lojas[k].size>1||IT(k)?.on).sort((a,b)=>(IT(b)?.on?1:0)-(IT(a)?.on?1:0)).slice(0,12);
+  $("#barato").innerHTML=bk.length?bk.map(k=>`<div class="li"><div>${esc(best[k].n)}<small>${esc(best[k].l)} · ${esc(dBR(best[k].d))}${lojas[k].size>1?" · comparado em "+lojas[k].size+" lojas":""}</small></div><b class="money">${esc(brl(best[k].v))}</b></div>`).join("")
+    :`<div class="empty">Compre em mais de um mercado e o app mostra onde cada produto saiu mais barato.</div>`;
+  // histórico
+  $("#hist").innerHTML=doMes.length?doMes.map(c=>`<div class="li" data-cid="${esc(c.id)}" style="cursor:pointer"><div>${esc(c.l)}<small>${esc(dBR(c.d))} · ${(c.it||[]).length} itens${c.o==="nota"||c.o==="ia"?" · NFC-e":""}</small></div><b class="money">${esc(brl(c.t))}</b></div>`).join("")
+    :`<div class="empty"><b>Nenhuma compra em ${esc(ymNome(ym))}</b>Finalize na Lista, leia uma nota ou lance aqui.</div>`;
+}
+$("#mPrev").onclick=()=>{viewMes=ymAdd(viewMes,-1);renderCompras()};
+$("#mNext").onclick=()=>{viewMes=ymAdd(viewMes,1);renderCompras()};
+$("#novaCompra").onclick=()=>revisarManual();
+function revisarManual(){
+  abrirSheet(`<div class="sheet-h"><h3>Lançar compra</h3>${btnFechar()}</div>
+   <p class="small muted" style="margin:0">Uma linha por produto: <code>nome; quantidade; preço unitário</code></p>
+   <textarea class="inp" id="lmT" placeholder="Arroz 5kg; 1; 27,90&#10;Leite integral; 12; 4,79&#10;Banana; 1,2; 6,99"></textarea>
+   <button class="btn primary full" id="lmOk">Continuar</button>`);
+  $("#lmOk").onclick=()=>{const it=$("#lmT").value.split("\n").map(l=>l.split(/[;\t]/).map(s=>s.trim())).filter(a=>a[0]).map(a=>{const n=a[0];return{n,q:pnum(a[1])||1,u:"",v:pnum(a[2]),p:matchProd(n)}});
+    if(!it.length){toast("Escreva pelo menos um produto");return}revisar({d:hoje(),l:"",o:"lanc",it},"Conferir compra")};
+}
+$("#hist").addEventListener("click",e=>{const r=e.target.closest("[data-cid]");if(!r)return;const c=S.compras.find(x=>x.id===r.dataset.cid);if(!c)return;
+  abrirSheet(`<div class="sheet-h"><h3>${esc(c.l)}</h3>${btnFechar()}</div>
+   <div class="muted small">${esc(dBR(c.d))} · ${(c.it||[]).length} itens · <b class="money">${esc(brl(c.t))}</b></div>
+   ${c.ch?`<div class="small muted">Chave NFC-e: <code>${esc(maskChave(c.ch))}</code></div>`:""}
+   ${safeSefazUrl(c.url)?`<a class="lk" href="${esc(safeSefazUrl(c.url))}" target="_blank" rel="noopener noreferrer"><div>Abrir nota na SEFAZ</div>${IEXT}</a>`:""}
+   <div class="list">${(c.it||[]).map(x=>`<div class="li"><div>${esc(x.n)}<small>${esc(qBR(x.q))} ${esc(x.u)} × ${esc(brl(x.v))}${x.p&&IT(x.p)?" · "+esc(IT(x.p).n):""}</small></div><b class="money small">${esc(brl(x.q*x.v))}</b></div>`).join("")}</div>
+   <button class="btn danger full" id="cDel">Excluir esta compra</button>`);
+  armar($("#cDel"),()=>{S.compras=S.compras.filter(x=>x.id!==c.id);delCompra(c.id);fecharSheet();renderAll();toast("Compra excluída")});
+});
+function armar(b,fn){b.onclick=()=>{if(b.classList.contains("armed")){fn();return}b.classList.add("armed");const t=b.textContent;b.textContent="Toque de novo para confirmar";setTimeout(()=>{if(b.isConnected){b.classList.remove("armed");b.textContent=t}},3500)}}
+
+/* ---------- OFERTAS ---------- */
+const g=q=>"https://www.google.com/search?q="+encodeURIComponent(q);
+function renderOfertas(){
+  $("#uf").innerHTML=`<option value="">Estado…</option>`+UFS.map(([s,n])=>`<option value="${s}" ${S.prefs.uf===s?"selected":""}>${esc(n)}</option>`).join("");
+  if(document.activeElement!==$("#cidade"))$("#cidade").value=S.prefs.cid||"";
+  const uf=S.prefs.uf,cid=(S.prefs.cid||"").trim(),onde=(cid?cid+" ":"")+(uf||"");
+  const L=[];
+  if(uf==="BA")L.push(["Preço da Hora Bahia","Governo da Bahia · preços das notas fiscais, alertas de preço","https://precodahora.ba.gov.br/"]);
+  if(uf==="PB")L.push(["Preço da Hora Paraíba","Governo da Paraíba · preços das notas fiscais",g("Preço da Hora Paraíba")]);
+  if(uf==="PR")L.push(["Menor Preço · Nota Paraná","Governo do Paraná · preços das notas fiscais",g("Menor Preço Nota Paraná")]);
+  if(MPB.includes(uf))L.push(["Menor Preço Brasil (Android)","Receita Estadual RS · preços reais até 30 km, últimos 7 dias, login gov.br","https://play.google.com/store/apps/details?id=br.gov.rs.procergs.mpbr"],["Menor Preço Brasil (iPhone)","Mesmo app, na App Store","https://apps.apple.com/br/app/id1483644418"]);
+  if(uf&&!MPB.includes(uf)&&!["BA","PB","PR"].includes(uf))L.push(["App de preços do seu estado",`Procurar o app da Sefaz de ${UFN[uf]} que mostra preços das notas`,g("aplicativo menor preço nota fiscal Sefaz "+UFN[uf])]);
+  L.push(["Encartes da semana",`Folhetos dos mercados${onde?" em "+onde:""}`,g("encarte supermercado "+onde+" esta semana")],
+    ["Folhetos no Tiendeo",`Ofertas dos mercados${onde?" de "+onde:""}`,g("tiendeo supermercados "+onde)],
+    ["Ofertas de atacarejo",`Assaí, Atacadão e outros${onde?" em "+onde:""}`,g("ofertas atacarejo "+onde+" hoje")]);
+  const top=S.itens.filter(i=>i.on).slice(0,6);
+  for(const i of top)L.push(["Oferta de "+i.n,"Buscar preço"+(onde?" em "+onde:""),g("oferta "+i.n+" supermercado "+onde)]);
+  $("#regLinks").innerHTML=(uf?"":`<p class="small muted" style="margin:0 0 6px">Escolha o estado para ver o app de preços do governo da sua região.</p>`)+L.map(([t,s,u])=>`<a class="lk" href="${esc(u)}" target="_blank" rel="noopener"><div>${esc(t)}<small>${esc(s)}</small></div>${IEXT}</a>`).join("");
+  // ofertas x lista
+  const at=S.ofertas.filter(ofertaAtiva);
+  const naLista=at.filter(o=>o.p&&IT(o.p)?.on);
+  $("#ofLista").innerHTML=naLista.length?naLista.map(ofRow).join(""):`<div class="empty">Nenhuma oferta anotada bate com a sua lista ainda.<br>Anote uma oferta ou importe um pacote conferido.</div>`;
+  const todas=[...S.ofertas].sort((a,b)=>(ofertaAtiva(b)?1:0)-(ofertaAtiva(a)?1:0)||String(b.ate||"").localeCompare(String(a.ate||"")));
+  $("#ofTodas").innerHTML=todas.length?todas.map(ofRow).join(""):`<div class="empty">Nada anotado.</div>`;
+}
+function ofRow(o){
+  const lp=o.p?lastPrice(o.p):null,d=lp?pct(+o.v,lp.v):null,at=ofertaAtiva(o),na=o.p&&IT(o.p)?.on;
+  return `<div class="li" style="${at?"":"opacity:.5"}"><div>${esc(o.n)}${o.p&&IT(o.p)&&norm(IT(o.p).n)!==norm(o.n)?` <span class="muted small">(${esc(IT(o.p).n)})</span>`:""}
+   <small>${esc(o.l||"—")}${o.ate?" · até "+esc(dBR(o.ate)):""}${!at?" · vencida":""}</small>
+   <span class="badges" style="margin-top:4px">${d!=null?`<span class="badge ${d<0?"b-ok":"b-bad"}">${d<0?"▼":"▲"} ${esc(pctTxt(d))} vs o que você pagou</span>`:""}${na?'<span class="badge b-blue">Na lista</span>':o.p?`<button class="btn sm" data-ofadd="${esc(o.id)}" style="min-height:26px;padding:0 8px">+ Lista</button>`:""}</span></div>
+   <b class="money">${esc(brl(o.v))}</b><button class="ibtn" data-ofdel="${esc(o.id)}" aria-label="Apagar oferta" style="width:34px;height:34px">${IX}</button></div>`;
+}
+$("#v-ofertas").addEventListener("click",e=>{
+  const d=e.target.closest("[data-ofdel]"),a=e.target.closest("[data-ofadd]");
+  if(d){S.ofertas=S.ofertas.filter(o=>o.id!==d.dataset.ofdel);save("extra");renderOfertas();renderLista();return}
+  if(a){const o=S.ofertas.find(x=>x.id===a.dataset.ofadd);const i=o&&IT(o.p);if(i){i.on=true;i.p=+o.v;save("lista");renderAll();toast(i.n+" na lista com preço da oferta")}}
+});
+$("#uf").onchange=e=>{S.prefs.uf=e.target.value;save("extra");renderOfertas()};
+$("#cidade").onchange=e=>{S.prefs.cid=e.target.value.trim();save("extra");renderOfertas()};
+$("#btnOferta").onclick=()=>{
+  abrirSheet(`<div class="sheet-h"><h3>Anotar oferta</h3>${btnFechar()}</div>
+   <div class="field"><span class="label">Produto</span><input class="inp" id="ofN" placeholder="Ex.: Arroz Camil 5kg" list="dlP"><datalist id="dlP">${S.itens.map(i=>`<option value="${esc(i.n)}">`).join("")}</datalist></div>
+   <div class="row2"><div class="field"><span class="label">Preço</span><div class="price" style="width:100%;height:46px"><span>R$</span><input id="ofV" inputmode="decimal" placeholder="0,00"></div></div>
+   <div class="field"><span class="label">Válida até</span><input class="inp" type="date" id="ofA"></div></div>
+   <div class="field"><span class="label">Mercado</span><input class="inp" id="ofL" placeholder="Nome da loja"></div>
+   <button class="btn primary full" id="ofOk">Salvar oferta</button>`);
+  $("#ofOk").onclick=()=>{const n=$("#ofN").value.trim(),v=pnum($("#ofV").value);if(!n||!(v>0)){toast("Preencha produto e preço");return}
+    const ex=S.itens.find(i=>norm(i.n)===norm(n));
+    S.ofertas.push({id:uid(),n,v,l:$("#ofL").value.trim(),ate:$("#ofA").value||"",p:ex?ex.id:matchProd(n)});save("extra");fecharSheet();renderAll();toast("Oferta anotada")};
+};
+
+/* ---------- NOTA: QR Code da NFC-e ---------- */
+let nfAtual=null,stream=null,jsqrP=null;
+function parseNF(txt){
+  txt=String(txt||"").trim();
+  const normalized=txt.replace(/(\d)[\s.-]+(?=\d)/g,"$1");
+  const candidates=normalized.match(/\d{44}/g)||[];
+  const ch=candidates.find(validChave);
+  if(!ch)return null;
+  const uf=CUF[+ch.slice(0,2)],ano="20"+ch.slice(2,4),mes=ch.slice(4,6),cnpj=ch.slice(6,20),mod=ch.slice(20,22),serie=+ch.slice(22,25),num=+ch.slice(25,34);
+  const urlRaw=(txt.match(/https?:\/\/[^\s"'<>]+/i)||[])[0]||"";
+  const url=safeSefazUrl(urlRaw);
+  return{ch,uf,ym:ano+"-"+mes,cnpj,mod,serie,num,url,urlBlocked:!!urlRaw&&!url};
+}
+const fmtCNPJ=c=>c.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,"$1.$2.$3/$4-$5");
+function mostrarNF(nf){
+  nfAtual=nf;const b=$("#nfInfo");b.classList.remove("hide");
+  const ja=S.compras.find(c=>c.ch===nf.ch);
+  b.innerHTML=`<div class="cat-h" style="margin:0"><h3>Nota encontrada</h3><span class="badge dot b-ok">${nf.mod==="65"?"NFC-e":"NF-e"}</span></div>
+   <dl class="kv" style="margin:10px 0">
+    <dt>Estado</dt><dd>${esc(UFN[nf.uf]||nf.uf)}</dd><dt>Mês</dt><dd>${esc(ymNome(nf.ym))}</dd>
+    <dt>CNPJ da loja</dt><dd class="num">${esc(fmtCNPJ(nf.cnpj))}</dd><dt>Nota nº</dt><dd class="num">${esc(nf.num)} · série ${esc(nf.serie)}</dd></dl>
+   ${ja?`<p class="badge b-warn" style="margin:0 0 10px">Já lançada em ${esc(dBR(ja.d))} · ${esc(ja.l)}</p>`:""}
+   <div class="links">
+    ${nf.url?`<a class="lk" href="${esc(nf.url)}" target="_blank" rel="noopener noreferrer"><div>1. Abrir a nota na SEFAZ<small>Link oficial .gov.br conferido</small></div>${IEXT}</a>`:`<a class="lk" href="${esc(g("consulta NFC-e "+(UFN[nf.uf]||"")+" chave de acesso"))}" target="_blank" rel="noopener noreferrer"><div>1. Consultar pela chave<small>Procure o portal oficial da SEFAZ de ${esc(UFN[nf.uf]||nf.uf)}</small></div>${IEXT}</a>`}
+    <button class="lk" id="cpCh" style="text-align:left"><div>Copiar chave de acesso<small class="num">${esc(maskChave(nf.ch))}</small></div>${IEXT}</button>
+   </div>
+   ${nf.urlBlocked?`<p class="badge b-warn" style="margin:10px 0 0">O link do QR não era um domínio oficial .gov.br e foi bloqueado.</p>`:""}
+   <p class="small muted" style="margin:10px 0 0">2. Na página oficial da nota, copie os itens e use "Colar da SEFAZ" abaixo. Confira tudo antes de salvar.</p>`;
+  $("#cpCh").onclick=()=>copiar(nf.ch,"Chave copiada");
+  if(!S.prefs.uf&&UFN[nf.uf]){S.prefs.uf=nf.uf;save("extra")}
+  b.scrollIntoView({behavior:"smooth",block:"start"});
+}
+function lerQRtexto(t){const nf=parseNF(t);if(nf){mostrarNF(nf);toast("QR Code lido")}else toast("Não achei uma chave NFC-e válida nesse QR")}
+$("#qrTxt").addEventListener("change",e=>{if(e.target.value.trim())lerQRtexto(e.target.value)});
+function loadJsQR(){return jsqrP||(jsqrP=new Promise((r,j)=>{if(window.jsQR)return r(window.jsQR);const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js";s.crossOrigin="anonymous";s.referrerPolicy="no-referrer";s.onload=()=>r(window.jsQR);s.onerror=()=>{jsqrP=null;j(new Error("jsqr"))};document.head.appendChild(s)}))}
+async function decodeCanvas(c){
+  if("BarcodeDetector"in window)try{const d=new BarcodeDetector({formats:["qr_code"]});const r=await d.detect(c);if(r[0])return r[0].rawValue}catch(e){}
+  const jq=await loadJsQR();const ctx=c.getContext("2d",{willReadFrequently:true});const im=ctx.getImageData(0,0,c.width,c.height);const r=jq(im.data,c.width,c.height,{inversionAttempts:"attemptBoth"});return r?r.data:null;
+}
+$("#btnQrFoto").onclick=()=>$("#fQr").click();
+$("#fQr").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;toast("Procurando o QR Code…");
+  try{const url=URL.createObjectURL(f);const im=await new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=url});
+    let res=null;for(const max of [1200,1800,800]){const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);res=await decodeCanvas(c);if(res)break}
+    URL.revokeObjectURL(url);
+    if(res)lerQRtexto(res);else toast("Não achei o QR. Chegue mais perto e com luz.");
+  }catch(err){toast("Não consegui abrir a foto")}
+};
+$("#btnCam").onclick=async()=>{
+  if(stream){pararCam();return}
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}})}catch(e){stream=null;$("#fQr").click();return}
+  const v=$("#vid");v.srcObject=stream;v.classList.remove("hide");await v.play().catch(()=>{});$("#btnCam").lastChild.textContent="Parar";
+  const c=document.createElement("canvas");
+  const loop=async()=>{if(!stream)return;if(v.videoWidth){const k=Math.min(1,900/v.videoWidth);c.width=v.videoWidth*k;c.height=v.videoHeight*k;c.getContext("2d").drawImage(v,0,0,c.width,c.height);try{const r=await decodeCanvas(c);if(r){pararCam();lerQRtexto(r);return}}catch(e){}}setTimeout(loop,250)};loop();
+};
+function pararCam(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$("#vid").classList.add("hide");$("#btnCam").lastChild.textContent="Escanear QR"}
+
+/* Texto copiado da consulta pública da SEFAZ */
+function parseSefaz(txt){
+  const it=[];const re=/([^\n]+?)\s*\(\s*C[óo]d(?:igo)?\.?\s*:?\s*[^)]*\)[\s\S]*?Qtde\.?\s*:?\s*([\d.,]+)[\s\S]*?UN\s*:?\s*([A-Za-z]{1,4})[\s\S]*?Vl\.?\s*Unit\.?\s*:?\s*(?:R\$)?\s*([\d.,]+)/gi;
+  let m;while((m=re.exec(txt))){const n=m[1].replace(/^[\s\d.-]+(?=[A-Za-zÀ-ú])/,"").trim();if(n)it.push({n,q:pnum(m[2])||1,u:m[3].toUpperCase(),v:pnum(m[4])})}
+  const dt=txt.match(/Emiss[ãa]o\s*:?\s*(\d{2})\/(\d{2})\/(\d{4})/i)||txt.match(/(\d{2})\/(\d{2})\/(\d{4})\s+\d{2}:\d{2}/);
+  const lines=txt.split("\n").map(s=>s.trim()).filter(Boolean);const ci=lines.findIndex(l=>/CNPJ/i.test(l));
+  let loja=ci>0?lines[ci-1]:"";if(/CNPJ|consulta|documento|nfc-?e|nota fiscal/i.test(loja))loja="";
+  return{it,d:dt?`${dt[3]}-${dt[2]}-${dt[1]}`:"",l:loja.slice(0,60)};
+}
+$("#btnColar").onclick=()=>{$("#colarBox").classList.toggle("hide");$("#colarTxt").focus()};
+$("#btnLerTxt").onclick=()=>{
+  const r=parseSefaz($("#colarTxt").value);
+  if(!r.it.length){toast("Não reconheci o formato da página");return}
+  const ch=nfAtual?nfAtual.ch:(parseNF($("#colarTxt").value)||{}).ch||"";
+  revisar({d:validISODate(r.d)?r.d:hoje(),l:r.l,o:"nota",ch:validChave(ch)?ch:"",url:nfAtual?safeSefazUrl(nfAtual.url):"",it:r.it.map(x=>({...x,p:matchProd(x.n)}))},"Conferir itens da nota");
+};
+/* ---------- AJUSTES ---------- */
+function aplicaTema(){document.documentElement.classList.toggle("sol",!!S.prefs.sol);$("#swSol").classList.toggle("on",!!S.prefs.sol);$("#swSol").setAttribute("aria-pressed",String(!!S.prefs.sol))}
+function renderAjustes(){if(document.activeElement!==$("#orc"))$("#orc").value=+S.prefs.orc>0?numBR(S.prefs.orc):"";$("#swRem").classList.toggle("on",!!S.prefs.rem);$("#swRem").setAttribute("aria-pressed",String(!!S.prefs.rem));aplicaTema()}
+$("#orc").onchange=e=>{S.prefs.orc=pnum(e.target.value);save("extra");renderAjustes();renderLista()};
+const togSol=()=>{S.prefs.sol=!S.prefs.sol;save("extra");aplicaTema()};
+$("#swSol").onclick=togSol;$("#btnSol").onclick=togSol;
+$("#swRem").onclick=()=>{S.prefs.rem=!S.prefs.rem;save("extra");renderAjustes()};
+const bkTxt=()=>JSON.stringify({app:"BugCesta",em:hoje(),...S});
+$("#bkSave").onclick=()=>{
+  const name="bugcesta-backup-"+hoje()+".json";
+  try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([bkTxt()],{type:"application/json"}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast("Backup baixado: guarde como documento pessoal")}catch(e){copiar(bkTxt(),"Backup copiado: guarde como documento pessoal")}
+};
+$("#bkCopy").onclick=()=>copiar(bkTxt(),"Backup copiado: guarde como documento pessoal");
+$("#bkLoad").onclick=()=>{
+  abrirSheet(`<div class="sheet-h"><h3>Restaurar backup ou importar ofertas</h3>${btnFechar()}</div>
+   <button class="btn full" id="rsFile">Escolher arquivo .json</button>
+   <textarea class="inp" id="rsTxt" placeholder="…ou cole aqui o texto do backup ou do pacote de ofertas"></textarea>
+   <button class="btn primary full" id="rsOk">Importar</button>`);
+  $("#rsFile").onclick=()=>$("#fBk").click();
+  $("#rsOk").onclick=()=>restaurar($("#rsTxt").value);
+};
+$("#btnPacote").onclick=()=>$("#bkLoad").click();
+$("#fBk").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(f)restaurar(await f.text())};
+function restaurar(t){
+  try{
+    if(typeof t!=="string"||t.length>5000000)throw 0;
+    const j=JSON.parse(t);
+    if(!j||typeof j!=="object"||Array.isArray(j))throw 0;
+    if(j.tipo==="ofertas"){ // pacote de ofertas: soma às ofertas, não apaga nada
+      if(!Array.isArray(j.ofertas)||j.ofertas.length>1000)throw 0;
+      const has=new Set(S.ofertas.map(o=>norm(o.n)+"|"+norm(o.l)+"|"+o.v));let n=0;
+      for(const o of j.ofertas){
+        if(!o||typeof o!=="object")continue;
+        const nome=String(o.n||"").trim().slice(0,160),loja=String(o.l||"").trim().slice(0,120),v=+o.v,ate=validISODate(o.ate)?o.ate:"";
+        if(!nome||!Number.isFinite(v)||v<=0||v>100000)continue;
+        const k=norm(nome)+"|"+norm(loja)+"|"+v;if(has.has(k))continue;has.add(k);
+        S.ofertas.push({id:uid(),n:nome,v,l:loja,ate,p:pidByName(o.produto)||matchProd(nome)});n++;
+      }
+      if(!n)throw 0;
+      save();fecharSheet();renderAll();toast(n+" ofertas importadas");return;
+    }
+    if(!Array.isArray(j.itens)||j.itens.length<1||j.itens.length>1000)throw 0;
+    if(j.compras!==undefined&&(!Array.isArray(j.compras)||j.compras.length>5000))throw 0;
+    if(j.ofertas!==undefined&&(!Array.isArray(j.ofertas)||j.ofertas.length>1000))throw 0;
+    for(const c of j.compras||[]){if(!c||typeof c!=="object"||!validISODate(c.d)||!Array.isArray(c.it)||c.it.length>1000)throw 0}
+    S=merge(j);save();fecharSheet();renderAll();toast("Backup restaurado");
+  }catch(e){toast("Esse texto não é um backup nem pacote de ofertas válido do BugCesta")}
+}
+armar($("#btnZerar"),()=>{const ids=S.compras.map(c=>c.id);S={v:1,itens:defItens(),compras:[],ofertas:[],prefs:{uf:"",cid:"",orc:0,sol:S.prefs.sol,rem:true}};ids.forEach(delCompra);save("lista","extra");renderAll();toast("Tudo apagado")});
+
+/* ---------- Canais Robin Bug ---------- */
+const U="eusourobinbug";
+const SOC_MAIN=[["YouTube","YT","#ff0033","https://www.youtube.com/@"+U],["Instagram","IG","#d62976","https://www.instagram.com/"+U],["TikTok","TT","#111111","https://www.tiktok.com/@"+U],["Facebook","FB","#1877f2","https://www.facebook.com/profile.php?id=61597163637330"],["Kwai","KW","#ff7a00","https://www.kwai.com/@"+U]];
+const SOC_FORUM=[["GitHub","GH","#24292f","https://github.com/"+U]];
+const soc=l=>l.map(([n,a,c,u])=>`<a class="soc" href="${u}" target="_blank" rel="noopener" aria-label="${n} @${U}"><i style="background:${c}">${a}</i><span>${n}</span></a>`).join("");
+$("#socMain").innerHTML=soc(SOC_MAIN);$("#socForum").innerHTML=soc(SOC_FORUM);
+
+/* ---------- Navegação ---------- */
+const VIEWS=["lista","compras","ofertas","nota","ajustes"];
+function rota(){
+  const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"lista";
+  VIEWS.forEach(x=>$("#v-"+x).classList.toggle("on",x===v));
+  document.querySelectorAll("nav.bottom a").forEach(a=>a.classList.toggle("on",a.dataset.v===v));
+  if(v!=="nota"&&stream)pararCam();
+  $("#hsub").textContent={lista:"Lista de compras do mês",compras:"Preços e comparativo",ofertas:"Ofertas da sua região",nota:"QR Code da NFC-e",ajustes:"Ajustes e backup"}[v];
+  window.scrollTo(0,0);
+}
+window.addEventListener("hashchange",rota);
+function renderAll(){renderLista();renderCompras();renderOfertas();renderAjustes()}
+renderAll();rota();
+}
+</script>
+<script>
+if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){
+  window.addEventListener("load",()=>{navigator.serviceWorker.register("./sw.js").catch(()=>{})});
+}
+</script>
+</body>
+</html>

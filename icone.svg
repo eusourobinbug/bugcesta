@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- BugCesta: alça de carrinho vermelha, olhos azuis em traço vertical, boca = cestinha vermelha, rodinhas azuis -->
+  <rect x="4" y="4" width="56" height="56" rx="13" fill="#07090f" stroke="#ff2e45" stroke-width="5"/>
+  <path d="M26 21v7M40 21v7" stroke="#3aa8ff" stroke-width="5" stroke-linecap="round"/>
+  <path d="M12 33h5l3 3" fill="none" stroke="#ff2e45" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M20 36h26l-3.5 8.5h-19z" fill="none" stroke="#ff2e45" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="27" cy="50.5" r="2.8" fill="#3aa8ff"/>
+  <circle cx="39" cy="50.5" r="2.8" fill="#3aa8ff"/>
+</svg>
